@@ -28,10 +28,15 @@ Pebble 2 Duo: speak a question into the watch, then read a short answer.
 - [x] Voice input
 - [x] Watch-to-phone messages
 - [x] Claude answers and settings page
-- [ ] Follow-up questions, quick launch and web search
+- [x] Follow-up questions
+- [ ] Start listening when the app opens
 - [ ] Polish and app store assets
 
-Answers are text only by design. The watch can't turn text into speech itself, and
+**Follow-up questions:** press Select on an answer to ask another. Claudette sends up to
+five earlier questions and answers with it, so you can ask "how far is that in
+kilometers?" It forgets them when you close the app.
+
+**Text only:** this is by design. The watch can't turn text into speech itself, and
 using a voice service would mean another account and key for everyone who installs it.
 
 ## Requirements

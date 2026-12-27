@@ -31,6 +31,11 @@ Pebble.addEventListener('appmessage', function(event) {
     return;
   }
 
+  // The watch counts from 1 each time the app opens, so this is a new conversation.
+  if (requestId === 1) {
+    claude.forgetConversation();
+  }
+
   var apiKey = settings.getApiKey();
   if (!apiKey) {
     sendToWatch({ Error: 'Add your API key in the Pebble app', RequestId: requestId }, 3);

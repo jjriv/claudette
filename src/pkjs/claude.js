@@ -12,6 +12,12 @@ var MAX_TOKENS = 2048;
 // The watch has room for 1280 bytes, and a character can take three of them.
 var MAX_ANSWER_CHARS = 400;
 
+// Claude remembers nothing between requests, so each question is sent along with the
+// last few questions and answers. This is only kept while the app is open.
+var MAX_REMEMBERED = 5;
+var conversation = [];
+var latestRequest = null;
+
 function getInstructions() {
   return [
     'You are Claudette, an assistant on a small smartwatch.',
@@ -23,6 +29,8 @@ function getInstructions() {
     'Do not offer more help or ask a question back, unless you cannot answer without it.',
     'If a full answer would be long, give the single most useful part.',
     '',
+    'Earlier messages are from the same conversation. Use them when a question refers',
+    'back to them, and ignore them when the user changes the subject.',
     'The question came from speech recognition, so allow for misheard words.',
     'You cannot look things up. If the answer depends on live information, such as',
     'weather, news, scores or prices, say briefly that you cannot check it.',
@@ -60,11 +68,7 @@ function describeError(status) {
   return status >= 500 ? 'Claude is busy' : 'Claude error ' + status;
 }
 
-function readAnswer(responseText) {
-  var response = JSON.parse(responseText);
-  if (response.stop_reason === 'refusal') {
-    return "Sorry, I can't help with that one.";
-  }
+function readAnswer(response) {
   // The reply is a list of blocks, and thinking can come before the text.
   var text = response.content.filter(function(block) {
     return block.type === 'text';
@@ -74,9 +78,20 @@ function readAnswer(responseText) {
   return tidyAnswer(text, response.stop_reason === 'max_tokens');
 }
 
+function remember(question, answer) {
+  conversation.push({ role: 'user', content: question },
+                    { role: 'assistant', content: answer });
+  conversation = conversation.slice(-2 * MAX_REMEMBERED);
+}
+
+function forgetConversation() {
+  conversation = [];
+}
+
 // Calls back once, with either an error message or an answer: callback(error, answer).
 function ask(question, apiKey, callback) {
   var request = new XMLHttpRequest();
+  latestRequest = request;
   request.open('POST', API_URL);
   request.timeout = TIMEOUT_MS;
   request.setRequestHeader('Content-Type', 'application/json');
@@ -95,11 +110,21 @@ function ask(question, apiKey, callback) {
     }
     var answer = '';
     try {
-      answer = readAnswer(request.responseText);
+      var response = JSON.parse(request.responseText);
+      if (response.stop_reason === 'refusal') {
+        // Not remembered, because it could make Claude refuse the next question too.
+        callback(null, "Sorry, I can't help with that one.");
+        return;
+      }
+      answer = readAnswer(response);
     } catch (error) {
       console.log('Could not read the reply: ' + error.message);
     }
     if (answer) {
+      // If a newer question has been asked, the user cancelled this one.
+      if (request === latestRequest) {
+        remember(question, answer);
+      }
       callback(null, answer);
     } else {
       callback('Claude sent no answer');
@@ -117,8 +142,12 @@ function ask(question, apiKey, callback) {
     max_tokens: MAX_TOKENS,
     output_config: { effort: 'low' },  // The quickest setting, good for simple questions
     system: getInstructions(),
-    messages: [{ role: 'user', content: question }]
+    messages: conversation.concat({ role: 'user', content: question })
   }));
 }
 
-module.exports = { ask: ask, tidyAnswer: tidyAnswer };
+module.exports = {
+  ask: ask,
+  forgetConversation: forgetConversation,
+  tidyAnswer: tidyAnswer
+};
