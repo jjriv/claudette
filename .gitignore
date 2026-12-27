@@ -1,0 +1,11 @@
+# Build output
+build/
+.lock-waf*
+node_modules/
+
+# Local files
+.DS_Store
+screenshot*.png
+
+# Secrets: API keys are entered in the app's settings, never stored here
+.env*
