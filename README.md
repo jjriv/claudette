@@ -5,8 +5,8 @@
 Ask Claude a question from your wrist. Claudette is a voice Q&A app for the
 Pebble 2 Duo: speak a question into the watch, then read and hear a short answer.
 
-> **Status: early development.** You can ask by voice and your phone
-> replies, but only with a fake answer for now. See the roadmap below.
+> **Status: early development.** You can ask by voice and read Claude's
+> answer. It isn't read aloud yet. See the roadmap below.
 
 ## How it will work
 
@@ -28,7 +28,7 @@ Pebble 2 Duo: speak a question into the watch, then read and hear a short answer
 - [x] Voice input
 - [x] Watch-to-phone messages
 - [x] Audio streaming test
-- [ ] Claude answers and settings page
+- [x] Claude answers and settings page
 - [ ] Spoken answers
 - [ ] Follow-up questions, quick launch and web search
 - [ ] Polish and app store assets
@@ -40,15 +40,22 @@ a short tune, then shows the speed it measured.
 
 ## Requirements
 
-Once the Claude step is finished, you will need your own
-[Claude API key](https://platform.claude.com), entered in the app's settings.
-Never commit a key to this repo.
+You need your own Claude API key, with some credit on the account:
+
+1. Create a key at [platform.claude.com](https://platform.claude.com).
+2. In the Pebble app on your phone, open Claudette's settings (the gear icon).
+3. Paste the key and save.
+
+The key is saved on your phone. It is sent only to Anthropic, never to the watch.
+Don't enter a real key in the emulator: its settings page opens through a website
+that doesn't use HTTPS. Never commit a key to this repo.
 
 ## Building
 
 Install the [Pebble SDK](https://developer.repebble.com/sdk/), then:
 
 ```sh
+npm install                        # fetches Clay, used for the settings page
 pebble build
 pebble install --emulator flint    # run in the emulator
 pebble install --phone <ip>        # run on your watch

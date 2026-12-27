@@ -15,7 +15,7 @@ typedef enum {
 #define LOGO_SIZE 84
 #define MAX_TEXT_HEIGHT 2000
 #define MAX_QUESTION_BYTES 256
-#define MAX_ANSWER_BYTES 1024
+#define MAX_ANSWER_BYTES 1280  // Room for MAX_ANSWER_CHARS in src/pkjs/claude.js
 #define ANSWER_TIMEOUT_MS 30000
 #define MAX_AUDIO_BYTES 4000  // Largest piece of sound in one message
 
@@ -229,6 +229,13 @@ static void prv_inbox_received(DictionaryIterator *message, void *context) {
     snprintf(s_answer, sizeof(s_answer), "%s", answer->value->cstring);
     prv_set_state(STATE_ANSWER);
     vibes_short_pulse();
+  }
+
+  const Tuple *error = dict_find(message, MESSAGE_KEY_Error);
+  if (error && prv_is_current_request(message)) {
+    // There is no answer to show, so keep the phone's explanation in its place.
+    snprintf(s_answer, sizeof(s_answer), "%s", error->value->cstring);
+    prv_request_failed(s_answer);
   }
 
   const Tuple *audio = dict_find(message, MESSAGE_KEY_AudioData);

@@ -2,9 +2,13 @@
   "name": "claudette",
   "author": "MakeAwesomeHappen",
   "version": "1.0.0",
-  "keywords": ["pebble-app"],
+  "keywords": [
+    "pebble-app"
+  ],
   "private": true,
-  "dependencies": {},
+  "dependencies": {
+    "@rebble/clay": "^1.1.0"
+  },
   "pebble": {
     "displayName": "Claudette",
     "uuid": "6a0dc32f-9c6c-4a11-86c2-5198a9000853",
@@ -16,10 +20,24 @@
     "watchapp": {
       "watchface": false
     },
+    "capabilities": [
+      "configurable"
+    ],
+    "usesPermissions": [
+      {
+        "name": "Internet",
+        "parameters": {
+          "domains": [
+            "api.anthropic.com"
+          ]
+        }
+      }
+    ],
     "messageKeys": [
       "PhoneReady",
       "Question",
       "Answer",
+      "Error",
       "RequestId",
       "AudioTest",
       "AudioTotal",
