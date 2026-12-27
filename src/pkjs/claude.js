@@ -1,6 +1,8 @@
 // Asks Claude a question and returns a short answer that suits a small screen.
 // Uses XMLHttpRequest because Pebble's phone JavaScript can't run Anthropic's library.
 
+var toWatchText = require('./watch-text');
+
 var API_URL = 'https://api.anthropic.com/v1/messages';
 var MODEL = 'claude-haiku-5-5';
 var TIMEOUT_MS = 25000;  // Shorter than the watch's own 30 seconds
@@ -26,6 +28,7 @@ function getInstructions() {
     'Answer in 1 to 3 short sentences, using 50 words at most.',
     'Give the answer first, then only the detail that matters most.',
     'Write plain sentences: no lists, headings, markdown, emoji or links.',
+    'Use only ordinary letters, digits and simple punctuation, with no special symbols.',
     'Do not offer more help or ask a question back, unless you cannot answer without it.',
     'If a full answer would be long, give the single most useful part.',
     '',
@@ -42,7 +45,10 @@ function getInstructions() {
 
 // Makes sure an answer fits, ending it at a whole sentence if it has to be cut.
 function tidyAnswer(text, wasCutOff) {
-  var answer = text.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
+  var answer = toWatchText(text)
+    .replace(/(\*{1,3})(\S|\S.*?\S)\1/g, '$2')  // *italic* and **bold**, but not 5 * 3
+    .replace(/`/g, '')
+    .replace(/\s+/g, ' ').trim();
   if (answer.length <= MAX_ANSWER_CHARS && !wasCutOff) {
     return answer;
   }
