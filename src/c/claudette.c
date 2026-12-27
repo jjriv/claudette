@@ -360,6 +360,7 @@ static void prv_init(void) {
   });
   window_stack_push(s_window, true);
   prv_messages_init();  // After the window, because messages change the screen
+  prv_ask();  // Listen straight away. Back goes to the ready screen.
 }
 
 static void prv_deinit(void) {

@@ -10,7 +10,8 @@ Pebble 2 Duo: speak a question into the watch, then read a short answer.
 
 ## How it works
 
-1. **Ask:** press Select and speak. The watch turns your speech into text.
+1. **Ask:** open the app and speak. Pebble turns your speech into text. To ask again,
+   press Select.
 2. **Think:** the Pebble app on your phone sends the question to the Claude API,
    with instructions to keep the answer to 1-3 short, plain sentences.
 3. **Answer:** the watch buzzes and shows the answer, which you can scroll.
@@ -29,7 +30,7 @@ Pebble 2 Duo: speak a question into the watch, then read a short answer.
 - [x] Watch-to-phone messages
 - [x] Claude answers and settings page
 - [x] Follow-up questions
-- [ ] Start listening when the app opens
+- [x] Start listening when the app opens
 - [ ] Polish and app store assets
 
 **Follow-up questions:** press Select on an answer to ask another. Claudette sends up to
