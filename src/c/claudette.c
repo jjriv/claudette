@@ -13,12 +13,10 @@ typedef enum {
 #define HINT_HEIGHT 24
 #define LOGO_SIZE 84
 #define MAX_TEXT_HEIGHT 2000
+#define MAX_QUESTION_BYTES 256
 
-// Step 2 only: stands in for Claude until the phone code exists.
+// Stands in for Claude until step 4, when the phone code exists.
 #define DEMO_DELAY_MS 2000
-#define DEMO_ANSWER "The Moon is about 239,000 miles from Earth on average. " \
-                    "That is roughly 30 Earths lined up side by side. " \
-                    "It drifts about an inch and a half farther away each year."
 
 static Window *s_window;
 static StatusBarLayer *s_status_bar;
@@ -30,11 +28,17 @@ static ScrollLayer *s_scroll_layer; // Lets a long answer move up and down
 static TextLayer *s_answer_layer;   // The answer itself, inside the scroll layer
 
 static AppState s_state;
+static DictationSession *s_dictation;         // Pebble's voice input
+static char s_question[MAX_QUESTION_BYTES];   // What the user said
+static char s_answer[MAX_QUESTION_BYTES + 16];
+static const char *s_error_message;           // Shown on the error screen
 static AppTimer *s_demo_timer;
 
 // ---- Screens ---------------------------------------------------------------
 
-static void prv_show_message(const char *title, const char *hint) {
+static void prv_show_message(const char *title, const char *font_key, const char *hint) {
+  const GFont font = fonts_get_system_font(font_key);
+  text_layer_set_font(s_title_layer, font);
   text_layer_set_text(s_title_layer, title);
   text_layer_set_text(s_hint_layer, hint);
 
@@ -45,8 +49,8 @@ static void prv_show_message(const char *title, const char *hint) {
   const int16_t space = bounds.size.h - top - HINT_HEIGHT - MARGIN;
   const int16_t width = bounds.size.w - 2 * MARGIN;
   GSize text = graphics_text_layout_get_content_size(
-      title, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD),
-      GRect(0, 0, width, space), GTextOverflowModeWordWrap, GTextAlignmentCenter);
+      title, font, GRect(0, 0, width, space), GTextOverflowModeTrailingEllipsis,
+      GTextAlignmentCenter);
   layer_set_frame(text_layer_get_layer(s_title_layer),
                   GRect(MARGIN, top + (space - text.h) / 2, width, text.h + MARGIN));
 }
@@ -84,24 +88,30 @@ static void prv_set_state(AppState state) {
 
   switch (state) {
     case STATE_READY:
-      prv_show_message("Claudette", "Select to ask");
+      prv_show_message("Claudette", FONT_KEY_GOTHIC_28_BOLD, "Select to ask");
       break;
     case STATE_THINKING:
-      prv_show_message("Thinking...", "Back to cancel");
+      prv_show_message(s_question, FONT_KEY_GOTHIC_24_BOLD, "Thinking...");
       break;
     case STATE_ANSWER:
-      prv_show_answer(DEMO_ANSWER);
+      prv_show_answer(s_answer);
       break;
     case STATE_ERROR:
-      prv_show_message("Something went wrong", "Select to retry");
+      prv_show_message(s_error_message, FONT_KEY_GOTHIC_28_BOLD, "Select to retry");
       break;
   }
 }
 
-// ---- Asking (faked until step 4) -------------------------------------------
+static void prv_show_error(const char *message) {
+  s_error_message = message;
+  prv_set_state(STATE_ERROR);
+}
+
+// ---- Answering (faked until step 4) ----------------------------------------
 
 static void prv_demo_timer_callback(void *context) {
   s_demo_timer = NULL;  // A timer is gone once it has fired
+  snprintf(s_answer, sizeof(s_answer), "You said: %s", s_question);
   prv_set_state(STATE_ANSWER);
   vibes_short_pulse();
 }
@@ -113,9 +123,55 @@ static void prv_cancel_demo(void) {
   }
 }
 
-static void prv_ask(void) {
+static void prv_send_question(void) {
   prv_set_state(STATE_THINKING);
   s_demo_timer = app_timer_register(DEMO_DELAY_MS, prv_demo_timer_callback, NULL);
+}
+
+// ---- Voice input -----------------------------------------------------------
+
+// Pebble calls this when its listening screen closes, for any reason.
+static void prv_dictation_callback(DictationSession *session, DictationSessionStatus status,
+                                   char *transcription, void *context) {
+  switch (status) {
+    case DictationSessionStatusSuccess:
+      // transcription is only valid inside this function, so keep our own copy.
+      snprintf(s_question, sizeof(s_question), "%s", transcription);
+      prv_send_question();
+      break;
+    case DictationSessionStatusFailureTranscriptionRejected:
+    case DictationSessionStatusFailureTranscriptionRejectedWithError:
+      prv_set_state(STATE_READY);  // The user pressed Back, so this is not an error
+      break;
+    case DictationSessionStatusFailureNoSpeechDetected:
+      prv_show_error("I didn't hear anything");
+      break;
+    case DictationSessionStatusFailureConnectivityError:
+      prv_show_error("No phone or internet");
+      break;
+    case DictationSessionStatusFailureDisabled:
+      prv_show_error("Voice is off in the Pebble app");
+      break;
+    default:
+      APP_LOG(APP_LOG_LEVEL_ERROR, "Dictation failed with status %d", (int)status);
+      prv_show_error("Voice input failed");
+      break;
+  }
+}
+
+static void prv_ask(void) {
+  // Creating a session fails without a phone, so try again on each press until it works.
+  if (!s_dictation) {
+    s_dictation = dictation_session_create(sizeof(s_question), prv_dictation_callback, NULL);
+    if (!s_dictation) {
+      prv_show_error("Phone not connected");
+      return;
+    }
+    // Skip "is this right?", and use our own error screen instead of Pebble's.
+    dictation_session_enable_confirmation(s_dictation, false);
+    dictation_session_enable_error_dialogs(s_dictation, false);
+  }
+  dictation_session_start(s_dictation);
 }
 
 // ---- Buttons ---------------------------------------------------------------
@@ -124,12 +180,6 @@ static void prv_select_click_handler(ClickRecognizerRef recognizer, void *contex
   if (s_state != STATE_THINKING) {
     prv_ask();
   }
-}
-
-// Step 2 only: hold Select to see the error screen.
-static void prv_select_long_click_handler(ClickRecognizerRef recognizer, void *context) {
-  prv_cancel_demo();
-  prv_set_state(STATE_ERROR);
 }
 
 static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context) {
@@ -144,7 +194,6 @@ static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context)
 // The scroll layer handles Up and Down itself, then calls this for the rest.
 static void prv_click_config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_click_handler);
-  window_long_click_subscribe(BUTTON_ID_SELECT, 0, prv_select_long_click_handler, NULL);
   window_single_click_subscribe(BUTTON_ID_BACK, prv_back_click_handler);
 }
 
@@ -163,7 +212,7 @@ static void prv_window_load(Window *window) {
 
   s_title_layer = text_layer_create(GRectZero);  // Positioned by prv_show_message()
   text_layer_set_background_color(s_title_layer, GColorClear);
-  text_layer_set_font(s_title_layer, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD));
+  text_layer_set_overflow_mode(s_title_layer, GTextOverflowModeTrailingEllipsis);
   text_layer_set_text_alignment(s_title_layer, GTextAlignmentCenter);
   layer_add_child(root, text_layer_get_layer(s_title_layer));
 
@@ -196,6 +245,10 @@ static void prv_window_load(Window *window) {
 
 static void prv_window_unload(Window *window) {
   prv_cancel_demo();
+  if (s_dictation) {
+    dictation_session_destroy(s_dictation);
+    s_dictation = NULL;
+  }
   status_bar_layer_destroy(s_status_bar);
   text_layer_destroy(s_answer_layer);
   scroll_layer_destroy(s_scroll_layer);
@@ -222,6 +275,6 @@ static void prv_deinit(void) {
 
 int main(void) {
   prv_init();
-  app_event_loop();  // Waits for button presses and timers until the app closes
+  app_event_loop();  // Waits for buttons, timers and speech until the app closes
   prv_deinit();
 }
