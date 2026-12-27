@@ -161,36 +161,13 @@ static void prv_send_question(void) {
   }
 }
 
-// ---- Audio test (hold Select on the ready screen) --------------------------
+// ---- Sound from the phone ---------------------------------------------------
+// Tested in step 5. Nothing asks the phone for sound until spoken answers are added.
 
 static void prv_audio_test_done(const char *report) {
   prv_cancel_timeout();
   snprintf(s_answer, sizeof(s_answer), "%s", report);
   prv_set_state(STATE_ANSWER);
-}
-
-static void prv_ask_for_audio_test(void) {
-  if (speaker_is_muted()) {
-    prv_show_error("Speaker is muted");
-    return;
-  }
-  if (!s_phone_ready) {
-    prv_show_error("Phone not ready yet");
-    return;
-  }
-  s_request_id++;
-  snprintf(s_question, sizeof(s_question), "Audio test");
-  prv_set_state(STATE_THINKING);
-  s_timeout_timer = app_timer_register(ANSWER_TIMEOUT_MS, prv_timeout_callback, NULL);
-
-  DictionaryIterator *message;
-  if (app_message_outbox_begin(&message) != APP_MSG_OK) {
-    prv_request_failed("Couldn't reach phone");
-    return;
-  }
-  dict_write_int32(message, MESSAGE_KEY_AudioTest, 1);
-  dict_write_int32(message, MESSAGE_KEY_RequestId, s_request_id);
-  app_message_outbox_send();
 }
 
 static void prv_audio_received(DictionaryIterator *message, const Tuple *data) {
@@ -334,12 +311,6 @@ static void prv_select_click_handler(ClickRecognizerRef recognizer, void *contex
   }
 }
 
-static void prv_select_long_click_handler(ClickRecognizerRef recognizer, void *context) {
-  if (s_state == STATE_READY) {
-    prv_ask_for_audio_test();
-  }
-}
-
 static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context) {
   if (s_state == STATE_READY) {
     window_stack_pop(true);  // Closing the only window exits the app
@@ -353,7 +324,8 @@ static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context)
 // The scroll layer handles Up and Down itself, then calls this for the rest.
 static void prv_click_config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_click_handler);
-  window_long_click_subscribe(BUTTON_ID_SELECT, 0, prv_select_long_click_handler, NULL);
+  // Some people hold the button while they talk, so holding it works too.
+  window_long_click_subscribe(BUTTON_ID_SELECT, 0, prv_select_click_handler, NULL);
   window_single_click_subscribe(BUTTON_ID_BACK, prv_back_click_handler);
 }
 

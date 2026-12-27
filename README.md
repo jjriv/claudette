@@ -35,8 +35,7 @@ Pebble 2 Duo: speak a question into the watch, then read and hear a short answer
 
 The watch has no built-in text-to-speech, so spoken answers will be streamed from
 the phone over Bluetooth. On a real Pebble 2 Duo this ran at 23 KB/s, and basic
-speech quality needs 8. To try it, hold Select on the first screen: the watch plays
-a short tune, then shows the speed it measured.
+speech quality needs 8.
 
 ## Requirements
 

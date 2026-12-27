@@ -28,20 +28,7 @@ function sendToWatch(message, triesLeft) {
   });
 }
 
-// Makes a five second tune for the audio test, until there is speech to send.
-function makeTestTune() {
-  var notes = [262, 330, 392, 523, 392];  // In Hz, one second each
-  var samples = [];
-  for (var i = 0; i < notes.length * SAMPLES_PER_SECOND; i++) {
-    var seconds = i / SAMPLES_PER_SECOND;
-    var fade = 1 - seconds % 1;  // Each note dies away, like a bell
-    var wave = Math.sin(2 * Math.PI * notes[Math.floor(seconds)] * seconds);
-    samples.push(Math.round(100 * fade * wave) & 255);  // Negative numbers as one byte
-  }
-  return samples;
-}
-
-// Sends a clip in pieces. Each piece waits until the watch has confirmed the last one.
+// Not used yet: this is for spoken answers. Sends a clip in pieces. Each piece waits until the watch has confirmed the last one.
 function sendAudio(clip, offset, requestId, triesLeft) {
   if (offset >= clip.length || requestId !== latestRequestId) {
     return;  // Finished, or the user has moved on to something else
@@ -70,10 +57,6 @@ Pebble.addEventListener('appmessage', function(event) {
   var question = event.payload.Question;
   var requestId = event.payload.RequestId;
   latestRequestId = requestId;
-  if (event.payload.AudioTest) {
-    sendAudio(makeTestTune(), 0, requestId, 3);
-    return;
-  }
   if (!question) {
     return;
   }
