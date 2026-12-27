@@ -17,7 +17,7 @@ typedef enum {
 #define HINT_MARGIN PBL_IF_ROUND_ELSE(14, MARGIN)
 #define ARROW_HEIGHT 20  // Round only: the "more below" arrow under an answer
 #define MAX_TEXT_HEIGHT 2000
-#define MAX_QUESTION_BYTES 256
+#define MAX_QUESTION_BYTES 512  // Pebble cuts off anything longer
 #define MAX_ANSWER_BYTES 1280  // Room for MAX_ANSWER_CHARS in src/pkjs/claude.js
 #define ANSWER_TIMEOUT_MS 30000
 
@@ -292,7 +292,9 @@ static void prv_ask(void) {
     dictation_session_enable_confirmation(s_dictation, false);
     dictation_session_enable_error_dialogs(s_dictation, false);
   }
-  dictation_session_start(s_dictation);
+  if (dictation_session_start(s_dictation) != DictationSessionStatusSuccess) {
+    prv_show_error("Voice input failed");
+  }
 }
 
 // ---- Buttons ---------------------------------------------------------------

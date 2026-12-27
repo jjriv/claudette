@@ -46,7 +46,8 @@ function getInstructions() {
 // Makes sure an answer fits, ending it at a whole sentence if it has to be cut.
 function tidyAnswer(text, wasCutOff) {
   var answer = toWatchText(text)
-    .replace(/(\*{1,3})(\S|\S.*?\S)\1/g, '$2')  // *italic* and **bold**, but not 5 * 3
+    // Removes the stars around *italic* and **bold**, but not the ones in 2*3*4.
+    .replace(/(^|[^\w*])(\*{1,3})(\S|\S.*?\S)\2(?![\w*])/g, '$1$3')
     .replace(/`/g, '')
     .replace(/\s+/g, ' ').trim();
   if (answer.length <= MAX_ANSWER_CHARS && !wasCutOff) {
@@ -64,7 +65,11 @@ function tidyAnswer(text, wasCutOff) {
 }
 
 // These are shown in large text on the watch, so they need to be short.
-function describeError(status) {
+function describeError(status, details) {
+  // Running out of credit can arrive as a general "bad request", so check the wording.
+  if (/credit balance/i.test(details)) {
+    return 'Out of API credit';
+  }
   switch (status) {
     case 401: return 'API key not accepted';
     case 402: return 'Out of API credit';
@@ -111,7 +116,7 @@ function ask(question, apiKey, callback) {
     if (request.status !== 200) {
       // The details help with debugging, and don't include the key.
       console.log('Claude error ' + request.status + ': ' + request.responseText);
-      callback(describeError(request.status));
+      callback(describeError(request.status, request.responseText));
       return;
     }
     var answer = '';
