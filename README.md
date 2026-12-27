@@ -1,3 +1,5 @@
+<img src="assets/claudette.svg" alt="Claudette logo" width="120">
+
 # Claudette
 
 Ask Claude a question from your wrist. Claudette is a voice Q&A app for the

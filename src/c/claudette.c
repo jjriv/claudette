@@ -11,7 +11,7 @@ typedef enum {
 
 #define MARGIN 6
 #define HINT_HEIGHT 24
-#define LOGO_SIZE 72
+#define LOGO_SIZE 84
 #define MAX_TEXT_HEIGHT 2000
 
 // Step 2 only: stands in for Claude until the phone code exists.
@@ -70,6 +70,15 @@ static void prv_set_state(AppState state) {
   const bool is_answer = (state == STATE_ANSWER);
   layer_set_hidden(scroll_layer_get_layer(s_scroll_layer), !is_answer);
   layer_set_hidden(bitmap_layer_get_layer(s_logo_layer), state != STATE_READY);
+
+  // The ready screen is white on black to suit the logo. The rest are easier to
+  // read as black on white.
+  const bool is_dark = (state == STATE_READY);
+  const GColor text_color = is_dark ? GColorWhite : GColorBlack;
+  window_set_background_color(s_window, is_dark ? GColorBlack : GColorWhite);
+  text_layer_set_text_color(s_title_layer, text_color);
+  text_layer_set_text_color(s_hint_layer, text_color);
+
   layer_set_hidden(text_layer_get_layer(s_title_layer), is_answer);
   layer_set_hidden(text_layer_get_layer(s_hint_layer), is_answer);
 
@@ -153,12 +162,14 @@ static void prv_window_load(Window *window) {
   layer_add_child(root, bitmap_layer_get_layer(s_logo_layer));
 
   s_title_layer = text_layer_create(GRectZero);  // Positioned by prv_show_message()
+  text_layer_set_background_color(s_title_layer, GColorClear);
   text_layer_set_font(s_title_layer, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD));
   text_layer_set_text_alignment(s_title_layer, GTextAlignmentCenter);
   layer_add_child(root, text_layer_get_layer(s_title_layer));
 
   s_hint_layer = text_layer_create(
       GRect(0, bounds.size.h - HINT_HEIGHT - MARGIN, bounds.size.w, HINT_HEIGHT));
+  text_layer_set_background_color(s_hint_layer, GColorClear);
   text_layer_set_font(s_hint_layer, fonts_get_system_font(FONT_KEY_GOTHIC_18));
   text_layer_set_text_alignment(s_hint_layer, GTextAlignmentCenter);
   layer_add_child(root, text_layer_get_layer(s_hint_layer));
