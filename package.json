@@ -15,7 +15,9 @@
     "sdkVersion": "3",
     "enableMultiJS": true,
     "targetPlatforms": [
-      "flint"
+      "flint",
+      "emery",
+      "gabbro"
     ],
     "watchapp": {
       "watchface": false

@@ -3,7 +3,8 @@
 # Claudette
 
 Ask Claude a question from your wrist. Claudette is a voice Q&A app for the
-Pebble 2 Duo: speak a question into the watch, then read a short answer.
+Pebble 2 Duo, Time 2 and Round 2: speak a question into the watch, then read a
+short answer.
 
 > **Status: early development.** You can ask by voice and read Claude's
 > answer. See the roadmap below for what's next.
@@ -18,7 +19,7 @@ Pebble 2 Duo: speak a question into the watch, then read a short answer.
 
 | Part | Runs on | Job |
 | --- | --- | --- |
-| Watch app (C) | Pebble 2 Duo | Buttons, voice input, text |
+| Watch app (C) | Pebble | Buttons, voice input, text |
 | Phone code (PebbleKit JS) | Pebble phone app | Settings, Claude |
 
 ## Roadmap
@@ -63,7 +64,9 @@ pebble install --emulator flint    # run in the emulator
 pebble install --phone <ip>        # run on your watch
 ```
 
-`flint` is the SDK's name for the Pebble 2 Duo.
+`flint` is the SDK's name for the Pebble 2 Duo, `emery` is the Pebble Time 2, and
+`gabbro` is the Pebble Round 2. The two newer watches have only been tested in the
+emulator.
 
 ## Acknowledgements
 

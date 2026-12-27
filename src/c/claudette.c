@@ -11,7 +11,11 @@ typedef enum {
 
 #define MARGIN 6
 #define HINT_HEIGHT 24
-#define LOGO_SIZE 84
+// On a round screen, text has to stay further from the edges or the curve cuts it off.
+#define MESSAGE_MARGIN PBL_IF_ROUND_ELSE(34, MARGIN)
+#define MESSAGE_TOP (STATUS_BAR_LAYER_HEIGHT + PBL_IF_ROUND_ELSE(20, 0))
+#define HINT_MARGIN PBL_IF_ROUND_ELSE(14, MARGIN)
+#define ARROW_HEIGHT 20  // Round only: the "more below" arrow under an answer
 #define MAX_TEXT_HEIGHT 2000
 #define MAX_QUESTION_BYTES 256
 #define MAX_ANSWER_BYTES 1280  // Room for MAX_ANSWER_CHARS in src/pkjs/claude.js
@@ -25,6 +29,9 @@ static TextLayer *s_title_layer;    // Large centered text
 static TextLayer *s_hint_layer;     // Small text at the bottom: what Select does
 static ScrollLayer *s_scroll_layer; // Lets a long answer move up and down
 static TextLayer *s_answer_layer;   // The answer itself, inside the scroll layer
+#if defined(PBL_ROUND)
+static Layer *s_arrow_layer;        // Shows an arrow when there is another page
+#endif
 
 static AppState s_state;
 static DictationSession *s_dictation;         // Pebble's voice input
@@ -46,16 +53,36 @@ static void prv_show_message(const char *title, const char *font_key, const char
   // Center the title between the status bar (or the logo, if shown) and the hint.
   GRect bounds = layer_get_bounds(window_get_root_layer(s_window));
   const bool has_logo = !layer_get_hidden(bitmap_layer_get_layer(s_logo_layer));
-  const int16_t top = STATUS_BAR_LAYER_HEIGHT + (has_logo ? MARGIN + LOGO_SIZE : 0);
-  const int16_t space = bounds.size.h - top - HINT_HEIGHT - MARGIN;
-  const int16_t width = bounds.size.w - 2 * MARGIN;
+  const GRect logo = layer_get_frame(bitmap_layer_get_layer(s_logo_layer));
+  const int16_t top = has_logo ? logo.origin.y + logo.size.h : MESSAGE_TOP;
+  const int16_t space = bounds.size.h - top - HINT_HEIGHT - HINT_MARGIN;
+  const int16_t width = bounds.size.w - 2 * MESSAGE_MARGIN;
   GSize text = graphics_text_layout_get_content_size(
       title, font, GRect(0, 0, width, space), GTextOverflowModeTrailingEllipsis,
       GTextAlignmentCenter);
   layer_set_frame(text_layer_get_layer(s_title_layer),
-                  GRect(MARGIN, top + (space - text.h) / 2, width, text.h + MARGIN));
+                  GRect(MESSAGE_MARGIN, top + (space - text.h) / 2, width, text.h + MARGIN));
 }
 
+#if defined(PBL_ROUND)
+// Lines on a round screen have different lengths, so an answer moves a whole page at a
+// time. Scrolling smoothly would change where every line breaks.
+static void prv_show_answer(const char *answer) {
+  const GSize page = layer_get_bounds(scroll_layer_get_layer(s_scroll_layer)).size;
+
+  scroll_layer_set_content_offset(s_scroll_layer, GPointZero, false);
+  layer_set_frame(text_layer_get_layer(s_answer_layer), GRect(0, 0, page.w, MAX_TEXT_HEIGHT));
+  text_layer_set_text(s_answer_layer, answer);
+  const int16_t height = text_layer_get_content_size(s_answer_layer).h + MARGIN;
+
+  // Center a short answer, where the screen is widest. Give a long one whole pages.
+  const int16_t pages = (height + page.h - 1) / page.h;
+  const int16_t top = (pages == 1) ? (page.h - height) / 2 : 0;
+  layer_set_frame(text_layer_get_layer(s_answer_layer),
+                  GRect(0, top, page.w, pages * page.h - top));
+  scroll_layer_set_content_size(s_scroll_layer, GSize(page.w, pages * page.h));
+}
+#else
 static void prv_show_answer(const char *answer) {
   const int16_t width = layer_get_bounds(scroll_layer_get_layer(s_scroll_layer)).size.w;
 
@@ -67,6 +94,7 @@ static void prv_show_answer(const char *answer) {
   scroll_layer_set_content_size(s_scroll_layer, GSize(width, height));
   scroll_layer_set_content_offset(s_scroll_layer, GPointZero, false);
 }
+#endif
 
 static void prv_set_state(AppState state) {
   s_state = state;
@@ -75,10 +103,13 @@ static void prv_set_state(AppState state) {
   const bool is_answer = (state == STATE_ANSWER);
   layer_set_hidden(scroll_layer_get_layer(s_scroll_layer), !is_answer);
   layer_set_hidden(bitmap_layer_get_layer(s_logo_layer), state != STATE_READY);
+#if defined(PBL_ROUND)
+  layer_set_hidden(s_arrow_layer, !is_answer);
+#endif
 
-  // The ready screen is white on black to suit the logo. The rest are easier to
-  // read as black on white.
-  const bool is_dark = (state == STATE_READY);
+  // The black and white logo is white on black, so its screen is too. The color logo,
+  // and all the text, are easier to see on white.
+  const bool is_dark = PBL_IF_COLOR_ELSE(false, state == STATE_READY);
   const GColor text_color = is_dark ? GColorWhite : GColorBlack;
   window_set_background_color(s_window, is_dark ? GColorBlack : GColorWhite);
   text_layer_set_text_color(s_title_layer, text_color);
@@ -277,7 +308,7 @@ static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context)
     window_stack_pop(true);  // Closing the only window exits the app
   } else {
     prv_cancel_timeout();
-      prv_set_state(STATE_READY);
+    prv_set_state(STATE_READY);
   }
 }
 
@@ -295,10 +326,11 @@ static void prv_window_load(Window *window) {
   Layer *root = window_get_root_layer(window);
   GRect bounds = layer_get_bounds(root);
 
+  // Color watches have bigger screens, so they get a bigger logo: logo~color.png.
   s_logo_bitmap = gbitmap_create_with_resource(RESOURCE_ID_LOGO);
+  const GSize logo = gbitmap_get_bounds(s_logo_bitmap).size;
   s_logo_layer = bitmap_layer_create(
-      GRect((bounds.size.w - LOGO_SIZE) / 2, STATUS_BAR_LAYER_HEIGHT + MARGIN,
-            LOGO_SIZE, LOGO_SIZE));
+      GRect((bounds.size.w - logo.w) / 2, STATUS_BAR_LAYER_HEIGHT + MARGIN, logo.w, logo.h));
   bitmap_layer_set_bitmap(s_logo_layer, s_logo_bitmap);
   layer_add_child(root, bitmap_layer_get_layer(s_logo_layer));
 
@@ -309,7 +341,7 @@ static void prv_window_load(Window *window) {
   layer_add_child(root, text_layer_get_layer(s_title_layer));
 
   s_hint_layer = text_layer_create(
-      GRect(0, bounds.size.h - HINT_HEIGHT - MARGIN, bounds.size.w, HINT_HEIGHT));
+      GRect(0, bounds.size.h - HINT_HEIGHT - HINT_MARGIN, bounds.size.w, HINT_HEIGHT));
   text_layer_set_background_color(s_hint_layer, GColorClear);
   text_layer_set_font(s_hint_layer, fonts_get_system_font(FONT_KEY_GOTHIC_18));
   text_layer_set_text_alignment(s_hint_layer, GTextAlignmentCenter);
@@ -317,7 +349,7 @@ static void prv_window_load(Window *window) {
 
   s_scroll_layer = scroll_layer_create(
       GRect(0, STATUS_BAR_LAYER_HEIGHT, bounds.size.w,
-            bounds.size.h - STATUS_BAR_LAYER_HEIGHT));
+            bounds.size.h - STATUS_BAR_LAYER_HEIGHT - PBL_IF_ROUND_ELSE(ARROW_HEIGHT, 0)));
   scroll_layer_set_callbacks(s_scroll_layer, (ScrollLayerCallbacks) {
     .click_config_provider = prv_click_config_provider,
   });
@@ -328,6 +360,25 @@ static void prv_window_load(Window *window) {
   s_answer_layer = text_layer_create(GRect(MARGIN, 0, bounds.size.w - 2 * MARGIN, 0));
   text_layer_set_font(s_answer_layer, fonts_get_system_font(FONT_KEY_GOTHIC_24_BOLD));
   scroll_layer_add_child(s_scroll_layer, text_layer_get_layer(s_answer_layer));
+
+#if defined(PBL_ROUND)
+  // Fit each line to the curve, and show an arrow when there is another page. This has
+  // to come after the text is on the window.
+  text_layer_set_text_alignment(s_answer_layer, GTextAlignmentCenter);
+  scroll_layer_set_paging(s_scroll_layer, true);
+  text_layer_enable_screen_text_flow_and_paging(s_answer_layer, 2 * MARGIN);
+
+  s_arrow_layer = layer_create(
+      GRect(0, bounds.size.h - ARROW_HEIGHT, bounds.size.w, ARROW_HEIGHT));
+  layer_add_child(root, s_arrow_layer);
+  const ContentIndicatorConfig arrow = {
+    .layer = s_arrow_layer,
+    .alignment = GAlignCenter,
+    .colors = { .foreground = GColorBlack, .background = GColorWhite },
+  };
+  content_indicator_configure_direction(scroll_layer_get_content_indicator(s_scroll_layer),
+                                        ContentIndicatorDirectionDown, &arrow);
+#endif
 
   s_status_bar = status_bar_layer_create();  // Shows the time
   layer_add_child(root, status_bar_layer_get_layer(s_status_bar));
@@ -344,6 +395,9 @@ static void prv_window_unload(Window *window) {
   status_bar_layer_destroy(s_status_bar);
   text_layer_destroy(s_answer_layer);
   scroll_layer_destroy(s_scroll_layer);
+#if defined(PBL_ROUND)
+  layer_destroy(s_arrow_layer);
+#endif
   text_layer_destroy(s_hint_layer);
   text_layer_destroy(s_title_layer);
   bitmap_layer_destroy(s_logo_layer);
