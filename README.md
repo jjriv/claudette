@@ -3,22 +3,22 @@
 # Claudette
 
 Ask Claude a question from your wrist. Claudette is a voice Q&A app for the
-Pebble 2 Duo: speak a question into the watch, then read and hear a short answer.
+Pebble 2 Duo: speak a question into the watch, then read a short answer.
 
 > **Status: early development.** You can ask by voice and read Claude's
-> answer. It isn't read aloud yet. See the roadmap below.
+> answer. See the roadmap below for what's next.
 
-## How it will work
+## How it works
 
 1. **Ask:** press Select and speak. The watch turns your speech into text.
 2. **Think:** the Pebble app on your phone sends the question to the Claude API,
    with instructions to keep the answer to 1-3 short, plain sentences.
-3. **Answer:** the answer appears on the watch and is read aloud through its speaker.
+3. **Answer:** the watch buzzes and shows the answer, which you can scroll.
 
 | Part | Runs on | Job |
 | --- | --- | --- |
-| Watch app (C) | Pebble 2 Duo | Buttons, voice input, text, speaker |
-| Phone code (PebbleKit JS) | Pebble phone app | Settings, Claude, speech |
+| Watch app (C) | Pebble 2 Duo | Buttons, voice input, text |
+| Phone code (PebbleKit JS) | Pebble phone app | Settings, Claude |
 
 ## Roadmap
 
@@ -27,15 +27,12 @@ Pebble 2 Duo: speak a question into the watch, then read and hear a short answer
 - [x] Logo
 - [x] Voice input
 - [x] Watch-to-phone messages
-- [x] Audio streaming test
 - [x] Claude answers and settings page
-- [ ] Spoken answers
 - [ ] Follow-up questions, quick launch and web search
 - [ ] Polish and app store assets
 
-The watch has no built-in text-to-speech, so spoken answers will be streamed from
-the phone over Bluetooth. On a real Pebble 2 Duo this ran at 23 KB/s, and basic
-speech quality needs 8.
+Answers are text only by design. The watch can't turn text into speech itself, and
+using a voice service would mean another account and key for everyone who installs it.
 
 ## Requirements
 

@@ -38,10 +38,7 @@
       "Question",
       "Answer",
       "Error",
-      "RequestId",
-      "AudioTotal",
-      "AudioOffset",
-      "AudioData"
+      "RequestId"
     ],
     "resources": {
       "media": [

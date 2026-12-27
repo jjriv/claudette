@@ -7,15 +7,6 @@ var settings = require('./settings');
 
 var RETRY_DELAY_MS = 500;
 
-// Sound is sent as 8,000 one-byte samples a second, so it must travel at 8 KB/s or more.
-var SAMPLES_PER_SECOND = 8000;
-
-// Bigger pieces travel faster. Measured on a Pebble 2 Duo: 4000 bytes gave 23.4 KB/s,
-// 2000 gave 17.3 and 1000 gave 13.1. The watch has room for 4000 (MAX_AUDIO_BYTES).
-var PIECE_BYTES = 4000;
-
-var latestRequestId = 0;
-
 // Sends a message to the watch, trying again if it doesn't get through.
 function sendToWatch(message, triesLeft) {
   Pebble.sendAppMessage(message, null, function() {
@@ -28,26 +19,6 @@ function sendToWatch(message, triesLeft) {
   });
 }
 
-// Not used yet: this is for spoken answers. Sends a clip in pieces. Each piece waits until the watch has confirmed the last one.
-function sendAudio(clip, offset, requestId, triesLeft) {
-  if (offset >= clip.length || requestId !== latestRequestId) {
-    return;  // Finished, or the user has moved on to something else
-  }
-  Pebble.sendAppMessage({
-    RequestId: requestId,
-    AudioTotal: clip.length,
-    AudioOffset: offset,
-    AudioData: clip.slice(offset, offset + PIECE_BYTES)
-  }, function() {
-    sendAudio(clip, offset + PIECE_BYTES, requestId, 3);
-  }, function() {
-    console.log('Audio piece at ' + offset + ' failed, tries left: ' + triesLeft);
-    if (triesLeft > 0) {
-      sendAudio(clip, offset, requestId, triesLeft - 1);
-    }
-  });
-}
-
 // The watch holds its questions until it knows this code is running.
 Pebble.addEventListener('ready', function() {
   sendToWatch({ PhoneReady: 1 }, 3);
@@ -56,7 +27,6 @@ Pebble.addEventListener('ready', function() {
 Pebble.addEventListener('appmessage', function(event) {
   var question = event.payload.Question;
   var requestId = event.payload.RequestId;
-  latestRequestId = requestId;
   if (!question) {
     return;
   }

@@ -1,5 +1,4 @@
 #include <pebble.h>
-#include "audio_test.h"
 
 // Claudette has one window that is always in exactly one of these states.
 // To change what is on screen, call prv_set_state().
@@ -17,7 +16,6 @@ typedef enum {
 #define MAX_QUESTION_BYTES 256
 #define MAX_ANSWER_BYTES 1280  // Room for MAX_ANSWER_CHARS in src/pkjs/claude.js
 #define ANSWER_TIMEOUT_MS 30000
-#define MAX_AUDIO_BYTES 4000  // Largest piece of sound in one message
 
 static Window *s_window;
 static StatusBarLayer *s_status_bar;
@@ -115,7 +113,6 @@ static void prv_show_error(const char *message) {
 
 static void prv_timeout_callback(void *context) {
   s_timeout_timer = NULL;  // A timer is gone once it has fired
-  audio_test_stop();
   prv_show_error("No answer from phone");
 }
 
@@ -161,35 +158,6 @@ static void prv_send_question(void) {
   }
 }
 
-// ---- Sound from the phone ---------------------------------------------------
-// Tested in step 5. Nothing asks the phone for sound until spoken answers are added.
-
-static void prv_audio_test_done(const char *report) {
-  prv_cancel_timeout();
-  snprintf(s_answer, sizeof(s_answer), "%s", report);
-  prv_set_state(STATE_ANSWER);
-}
-
-static void prv_audio_received(DictionaryIterator *message, const Tuple *data) {
-  const Tuple *offset = dict_find(message, MESSAGE_KEY_AudioOffset);
-  const Tuple *total = dict_find(message, MESSAGE_KEY_AudioTotal);
-  if (!offset || !total) {
-    return;
-  }
-  if (offset->value->int32 == 0 &&
-      !audio_test_start(total->value->int32, prv_audio_test_done)) {
-    prv_request_failed("Not enough memory");
-    return;
-  }
-  // Sound is arriving, so give the rest of it a fresh 30 seconds.
-  if (s_timeout_timer) {
-    app_timer_reschedule(s_timeout_timer, ANSWER_TIMEOUT_MS);
-  }
-  audio_test_receive(offset->value->int32, data->value->data, data->length);
-}
-
-// ---- Receiving messages ----------------------------------------------------
-
 // Pebble calls this when a message arrives from the phone.
 static void prv_inbox_received(DictionaryIterator *message, void *context) {
   if (dict_find(message, MESSAGE_KEY_PhoneReady) && !s_phone_ready) {
@@ -214,11 +182,6 @@ static void prv_inbox_received(DictionaryIterator *message, void *context) {
     snprintf(s_answer, sizeof(s_answer), "%s", error->value->cstring);
     prv_request_failed(s_answer);
   }
-
-  const Tuple *audio = dict_find(message, MESSAGE_KEY_AudioData);
-  if (audio && prv_is_current_request(message)) {
-    prv_audio_received(message, audio);
-  }
 }
 
 // Pebble calls this when a message arrived but could not be read, such as one too big.
@@ -241,11 +204,9 @@ static void prv_messages_init(void) {
   app_message_register_inbox_dropped(prv_inbox_dropped);
   app_message_register_outbox_failed(prv_outbox_failed);
 
-  // Make room for the largest message in each direction: a piece of sound with
-  // three numbers coming in, and a question with one number going out.
+  // Make room for the largest message in each direction: some text and a number.
   const AppMessageResult result = app_message_open(
-      dict_calc_buffer_size(4, MAX_AUDIO_BYTES, sizeof(int32_t), sizeof(int32_t),
-                            sizeof(int32_t)),
+      dict_calc_buffer_size(2, sizeof(s_answer), sizeof(int32_t)),
       dict_calc_buffer_size(2, sizeof(s_question), sizeof(int32_t)));
   if (result != APP_MSG_OK) {
     APP_LOG(APP_LOG_LEVEL_ERROR, "Could not open messages: %d", (int)result);
@@ -316,8 +277,7 @@ static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context)
     window_stack_pop(true);  // Closing the only window exits the app
   } else {
     prv_cancel_timeout();
-    audio_test_stop();
-    prv_set_state(STATE_READY);
+      prv_set_state(STATE_READY);
   }
 }
 
@@ -377,7 +337,6 @@ static void prv_window_load(Window *window) {
 
 static void prv_window_unload(Window *window) {
   prv_cancel_timeout();
-  audio_test_stop();
   if (s_dictation) {
     dictation_session_destroy(s_dictation);
     s_dictation = NULL;
