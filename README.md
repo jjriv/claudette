@@ -27,14 +27,16 @@ Pebble 2 Duo: speak a question into the watch, then read and hear a short answer
 - [x] Logo
 - [x] Voice input
 - [x] Watch-to-phone messages
-- [ ] Audio streaming test
+- [x] Audio streaming test
 - [ ] Claude answers and settings page
 - [ ] Spoken answers
 - [ ] Follow-up questions, quick launch and web search
 - [ ] Polish and app store assets
 
-Spoken answers depend on the audio streaming test: the watch has no built-in
-text-to-speech, so audio has to be streamed from the phone over Bluetooth.
+The watch has no built-in text-to-speech, so spoken answers will be streamed from
+the phone over Bluetooth. On a real Pebble 2 Duo this ran at 23 KB/s, and basic
+speech quality needs 8. To try it, hold Select on the first screen: the watch plays
+a short tune, then shows the speed it measured.
 
 ## Requirements
 

@@ -20,7 +20,11 @@
       "PhoneReady",
       "Question",
       "Answer",
-      "RequestId"
+      "RequestId",
+      "AudioTest",
+      "AudioTotal",
+      "AudioOffset",
+      "AudioData"
     ],
     "resources": {
       "media": [

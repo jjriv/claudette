@@ -1,4 +1,5 @@
 #include <pebble.h>
+#include "audio_test.h"
 
 // Claudette has one window that is always in exactly one of these states.
 // To change what is on screen, call prv_set_state().
@@ -16,6 +17,7 @@ typedef enum {
 #define MAX_QUESTION_BYTES 256
 #define MAX_ANSWER_BYTES 1024
 #define ANSWER_TIMEOUT_MS 30000
+#define MAX_AUDIO_BYTES 4000  // Largest piece of sound in one message
 
 static Window *s_window;
 static StatusBarLayer *s_status_bar;
@@ -113,6 +115,7 @@ static void prv_show_error(const char *message) {
 
 static void prv_timeout_callback(void *context) {
   s_timeout_timer = NULL;  // A timer is gone once it has fired
+  audio_test_stop();
   prv_show_error("No answer from phone");
 }
 
@@ -158,6 +161,58 @@ static void prv_send_question(void) {
   }
 }
 
+// ---- Audio test (hold Select on the ready screen) --------------------------
+
+static void prv_audio_test_done(const char *report) {
+  prv_cancel_timeout();
+  snprintf(s_answer, sizeof(s_answer), "%s", report);
+  prv_set_state(STATE_ANSWER);
+}
+
+static void prv_ask_for_audio_test(void) {
+  if (speaker_is_muted()) {
+    prv_show_error("Speaker is muted");
+    return;
+  }
+  if (!s_phone_ready) {
+    prv_show_error("Phone not ready yet");
+    return;
+  }
+  s_request_id++;
+  snprintf(s_question, sizeof(s_question), "Audio test");
+  prv_set_state(STATE_THINKING);
+  s_timeout_timer = app_timer_register(ANSWER_TIMEOUT_MS, prv_timeout_callback, NULL);
+
+  DictionaryIterator *message;
+  if (app_message_outbox_begin(&message) != APP_MSG_OK) {
+    prv_request_failed("Couldn't reach phone");
+    return;
+  }
+  dict_write_int32(message, MESSAGE_KEY_AudioTest, 1);
+  dict_write_int32(message, MESSAGE_KEY_RequestId, s_request_id);
+  app_message_outbox_send();
+}
+
+static void prv_audio_received(DictionaryIterator *message, const Tuple *data) {
+  const Tuple *offset = dict_find(message, MESSAGE_KEY_AudioOffset);
+  const Tuple *total = dict_find(message, MESSAGE_KEY_AudioTotal);
+  if (!offset || !total) {
+    return;
+  }
+  if (offset->value->int32 == 0 &&
+      !audio_test_start(total->value->int32, prv_audio_test_done)) {
+    prv_request_failed("Not enough memory");
+    return;
+  }
+  // Sound is arriving, so give the rest of it a fresh 30 seconds.
+  if (s_timeout_timer) {
+    app_timer_reschedule(s_timeout_timer, ANSWER_TIMEOUT_MS);
+  }
+  audio_test_receive(offset->value->int32, data->value->data, data->length);
+}
+
+// ---- Receiving messages ----------------------------------------------------
+
 // Pebble calls this when a message arrives from the phone.
 static void prv_inbox_received(DictionaryIterator *message, void *context) {
   if (dict_find(message, MESSAGE_KEY_PhoneReady) && !s_phone_ready) {
@@ -174,6 +229,11 @@ static void prv_inbox_received(DictionaryIterator *message, void *context) {
     snprintf(s_answer, sizeof(s_answer), "%s", answer->value->cstring);
     prv_set_state(STATE_ANSWER);
     vibes_short_pulse();
+  }
+
+  const Tuple *audio = dict_find(message, MESSAGE_KEY_AudioData);
+  if (audio && prv_is_current_request(message)) {
+    prv_audio_received(message, audio);
   }
 }
 
@@ -197,9 +257,11 @@ static void prv_messages_init(void) {
   app_message_register_inbox_dropped(prv_inbox_dropped);
   app_message_register_outbox_failed(prv_outbox_failed);
 
-  // Make room for the largest message in each direction: some text and a number.
+  // Make room for the largest message in each direction: a piece of sound with
+  // three numbers coming in, and a question with one number going out.
   const AppMessageResult result = app_message_open(
-      dict_calc_buffer_size(2, sizeof(s_answer), sizeof(int32_t)),
+      dict_calc_buffer_size(4, MAX_AUDIO_BYTES, sizeof(int32_t), sizeof(int32_t),
+                            sizeof(int32_t)),
       dict_calc_buffer_size(2, sizeof(s_question), sizeof(int32_t)));
   if (result != APP_MSG_OK) {
     APP_LOG(APP_LOG_LEVEL_ERROR, "Could not open messages: %d", (int)result);
@@ -265,11 +327,18 @@ static void prv_select_click_handler(ClickRecognizerRef recognizer, void *contex
   }
 }
 
+static void prv_select_long_click_handler(ClickRecognizerRef recognizer, void *context) {
+  if (s_state == STATE_READY) {
+    prv_ask_for_audio_test();
+  }
+}
+
 static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context) {
   if (s_state == STATE_READY) {
     window_stack_pop(true);  // Closing the only window exits the app
   } else {
     prv_cancel_timeout();
+    audio_test_stop();
     prv_set_state(STATE_READY);
   }
 }
@@ -277,6 +346,7 @@ static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context)
 // The scroll layer handles Up and Down itself, then calls this for the rest.
 static void prv_click_config_provider(void *context) {
   window_single_click_subscribe(BUTTON_ID_SELECT, prv_select_click_handler);
+  window_long_click_subscribe(BUTTON_ID_SELECT, 0, prv_select_long_click_handler, NULL);
   window_single_click_subscribe(BUTTON_ID_BACK, prv_back_click_handler);
 }
 
@@ -328,6 +398,7 @@ static void prv_window_load(Window *window) {
 
 static void prv_window_unload(Window *window) {
   prv_cancel_timeout();
+  audio_test_stop();
   if (s_dictation) {
     dictation_session_destroy(s_dictation);
     s_dictation = NULL;
