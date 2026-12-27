@@ -14,9 +14,8 @@ typedef enum {
 #define LOGO_SIZE 84
 #define MAX_TEXT_HEIGHT 2000
 #define MAX_QUESTION_BYTES 256
-
-// Stands in for Claude until step 4, when the phone code exists.
-#define DEMO_DELAY_MS 2000
+#define MAX_ANSWER_BYTES 1024
+#define ANSWER_TIMEOUT_MS 30000
 
 static Window *s_window;
 static StatusBarLayer *s_status_bar;
@@ -30,9 +29,11 @@ static TextLayer *s_answer_layer;   // The answer itself, inside the scroll laye
 static AppState s_state;
 static DictationSession *s_dictation;         // Pebble's voice input
 static char s_question[MAX_QUESTION_BYTES];   // What the user said
-static char s_answer[MAX_QUESTION_BYTES + 16];
+static char s_answer[MAX_ANSWER_BYTES];       // What the phone replied
 static const char *s_error_message;           // Shown on the error screen
-static AppTimer *s_demo_timer;
+static bool s_phone_ready;                    // The phone code has said it is running
+static int32_t s_request_id;                  // Goes up by one with each question
+static AppTimer *s_timeout_timer;             // Gives up if no answer comes
 
 // ---- Screens ---------------------------------------------------------------
 
@@ -107,25 +108,102 @@ static void prv_show_error(const char *message) {
   prv_set_state(STATE_ERROR);
 }
 
-// ---- Answering (faked until step 4) ----------------------------------------
+// ---- Messages to and from the phone ----------------------------------------
+// The other half of this conversation is in src/pkjs/index.js.
 
-static void prv_demo_timer_callback(void *context) {
-  s_demo_timer = NULL;  // A timer is gone once it has fired
-  snprintf(s_answer, sizeof(s_answer), "You said: %s", s_question);
-  prv_set_state(STATE_ANSWER);
-  vibes_short_pulse();
+static void prv_timeout_callback(void *context) {
+  s_timeout_timer = NULL;  // A timer is gone once it has fired
+  prv_show_error("No answer from phone");
 }
 
-static void prv_cancel_demo(void) {
-  if (s_demo_timer) {
-    app_timer_cancel(s_demo_timer);
-    s_demo_timer = NULL;
+static void prv_cancel_timeout(void) {
+  if (s_timeout_timer) {
+    app_timer_cancel(s_timeout_timer);
+    s_timeout_timer = NULL;
+  }
+}
+
+static void prv_request_failed(const char *message) {
+  prv_cancel_timeout();
+  prv_show_error(message);
+}
+
+// Is this message about the question on screen, not one the user has cancelled?
+static bool prv_is_current_request(DictionaryIterator *message) {
+  const Tuple *id = dict_find(message, MESSAGE_KEY_RequestId);
+  return s_state == STATE_THINKING && id && id->value->int32 == s_request_id;
+}
+
+static void prv_transmit_question(void) {
+  DictionaryIterator *message;
+  AppMessageResult result = app_message_outbox_begin(&message);
+  if (result == APP_MSG_OK) {
+    dict_write_cstring(message, MESSAGE_KEY_Question, s_question);
+    dict_write_int32(message, MESSAGE_KEY_RequestId, s_request_id);
+    result = app_message_outbox_send();
+  }
+  if (result != APP_MSG_OK) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "Could not send question: %d", (int)result);
+    prv_request_failed("Couldn't reach phone");
   }
 }
 
 static void prv_send_question(void) {
+  s_request_id++;
   prv_set_state(STATE_THINKING);
-  s_demo_timer = app_timer_register(DEMO_DELAY_MS, prv_demo_timer_callback, NULL);
+  s_timeout_timer = app_timer_register(ANSWER_TIMEOUT_MS, prv_timeout_callback, NULL);
+  // If the phone code is still starting, prv_inbox_received() sends this later.
+  if (s_phone_ready) {
+    prv_transmit_question();
+  }
+}
+
+// Pebble calls this when a message arrives from the phone.
+static void prv_inbox_received(DictionaryIterator *message, void *context) {
+  if (dict_find(message, MESSAGE_KEY_PhoneReady) && !s_phone_ready) {
+    s_phone_ready = true;
+    if (s_state == STATE_THINKING) {
+      prv_transmit_question();  // This question was waiting for the phone
+    }
+  }
+
+  const Tuple *answer = dict_find(message, MESSAGE_KEY_Answer);
+  if (answer && prv_is_current_request(message)) {
+    prv_cancel_timeout();
+    // Like the transcription, the message is only valid inside this function.
+    snprintf(s_answer, sizeof(s_answer), "%s", answer->value->cstring);
+    prv_set_state(STATE_ANSWER);
+    vibes_short_pulse();
+  }
+}
+
+// Pebble calls this when a message arrived but could not be read, such as one too big.
+static void prv_inbox_dropped(AppMessageResult reason, void *context) {
+  APP_LOG(APP_LOG_LEVEL_ERROR, "Message from phone dropped: %d", (int)reason);
+}
+
+// Pebble calls this when our message did not reach the phone.
+static void prv_outbox_failed(DictionaryIterator *message, AppMessageResult reason,
+                              void *context) {
+  APP_LOG(APP_LOG_LEVEL_ERROR, "Question not delivered: %d", (int)reason);
+  if (prv_is_current_request(message)) {
+    prv_request_failed("Couldn't reach phone");
+  }
+}
+
+static void prv_messages_init(void) {
+  // Set the callbacks before opening, so that no early message is missed.
+  app_message_register_inbox_received(prv_inbox_received);
+  app_message_register_inbox_dropped(prv_inbox_dropped);
+  app_message_register_outbox_failed(prv_outbox_failed);
+
+  // Make room for the largest message in each direction: some text and a number.
+  const AppMessageResult result = app_message_open(
+      dict_calc_buffer_size(2, sizeof(s_answer), sizeof(int32_t)),
+      dict_calc_buffer_size(2, sizeof(s_question), sizeof(int32_t)));
+  if (result != APP_MSG_OK) {
+    APP_LOG(APP_LOG_LEVEL_ERROR, "Could not open messages: %d", (int)result);
+  }
 }
 
 // ---- Voice input -----------------------------------------------------------
@@ -160,11 +238,16 @@ static void prv_dictation_callback(DictationSession *session, DictationSessionSt
 }
 
 static void prv_ask(void) {
-  // Creating a session fails without a phone, so try again on each press until it works.
+  // Without this check, Pebble takes several seconds to notice there is no phone.
+  if (!connection_service_peek_pebble_app_connection()) {
+    prv_show_error("Phone not connected");
+    return;
+  }
+  // Create the session on first use, and keep it for later questions.
   if (!s_dictation) {
     s_dictation = dictation_session_create(sizeof(s_question), prv_dictation_callback, NULL);
     if (!s_dictation) {
-      prv_show_error("Phone not connected");
+      prv_show_error("Voice input failed");
       return;
     }
     // Skip "is this right?", and use our own error screen instead of Pebble's.
@@ -186,7 +269,7 @@ static void prv_back_click_handler(ClickRecognizerRef recognizer, void *context)
   if (s_state == STATE_READY) {
     window_stack_pop(true);  // Closing the only window exits the app
   } else {
-    prv_cancel_demo();
+    prv_cancel_timeout();
     prv_set_state(STATE_READY);
   }
 }
@@ -244,7 +327,7 @@ static void prv_window_load(Window *window) {
 }
 
 static void prv_window_unload(Window *window) {
-  prv_cancel_demo();
+  prv_cancel_timeout();
   if (s_dictation) {
     dictation_session_destroy(s_dictation);
     s_dictation = NULL;
@@ -267,6 +350,7 @@ static void prv_init(void) {
     .unload = prv_window_unload,
   });
   window_stack_push(s_window, true);
+  prv_messages_init();  // After the window, because messages change the screen
 }
 
 static void prv_deinit(void) {
@@ -275,6 +359,6 @@ static void prv_deinit(void) {
 
 int main(void) {
   prv_init();
-  app_event_loop();  // Waits for buttons, timers and speech until the app closes
+  app_event_loop();  // Waits for buttons, speech and messages until the app closes
   prv_deinit();
 }

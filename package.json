@@ -17,7 +17,10 @@
       "watchface": false
     },
     "messageKeys": [
-      "dummy"
+      "PhoneReady",
+      "Question",
+      "Answer",
+      "RequestId"
     ],
     "resources": {
       "media": [

@@ -5,8 +5,8 @@
 Ask Claude a question from your wrist. Claudette is a voice Q&A app for the
 Pebble 2 Duo: speak a question into the watch, then read and hear a short answer.
 
-> **Status: early development.** You can ask by voice, but the app only
-> repeats your question back for now. See the roadmap below.
+> **Status: early development.** You can ask by voice and your phone
+> replies, but only with a fake answer for now. See the roadmap below.
 
 ## How it will work
 
@@ -26,7 +26,7 @@ Pebble 2 Duo: speak a question into the watch, then read and hear a short answer
 - [x] Screens (with a fake answer)
 - [x] Logo
 - [x] Voice input
-- [ ] Watch-to-phone messages
+- [x] Watch-to-phone messages
 - [ ] Audio streaming test
 - [ ] Claude answers and settings page
 - [ ] Spoken answers
