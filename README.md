@@ -22,7 +22,7 @@ Pebble 2 Duo: speak a question into the watch, then read and hear a short answer
 
 - [x] Project setup
 - [x] Screens (with a fake answer)
-- [ ] Logo
+- [x] Logo
 - [ ] Voice input
 - [ ] Watch-to-phone messages
 - [ ] Audio streaming test

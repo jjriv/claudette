@@ -11,6 +11,7 @@ typedef enum {
 
 #define MARGIN 6
 #define HINT_HEIGHT 24
+#define LOGO_SIZE 72
 #define MAX_TEXT_HEIGHT 2000
 
 // Step 2 only: stands in for Claude until the phone code exists.
@@ -21,7 +22,9 @@ typedef enum {
 
 static Window *s_window;
 static StatusBarLayer *s_status_bar;
-static TextLayer *s_title_layer;    // Large centered text. The logo will go here.
+static GBitmap *s_logo_bitmap;      // The logo image, loaded from resources/
+static BitmapLayer *s_logo_layer;   // Draws the logo on the ready screen
+static TextLayer *s_title_layer;    // Large centered text
 static TextLayer *s_hint_layer;     // Small text at the bottom: what Select does
 static ScrollLayer *s_scroll_layer; // Lets a long answer move up and down
 static TextLayer *s_answer_layer;   // The answer itself, inside the scroll layer
@@ -35,9 +38,10 @@ static void prv_show_message(const char *title, const char *hint) {
   text_layer_set_text(s_title_layer, title);
   text_layer_set_text(s_hint_layer, hint);
 
-  // Center the title in the space between the status bar and the hint.
+  // Center the title between the status bar (or the logo, if shown) and the hint.
   GRect bounds = layer_get_bounds(window_get_root_layer(s_window));
-  const int16_t top = STATUS_BAR_LAYER_HEIGHT;
+  const bool has_logo = !layer_get_hidden(bitmap_layer_get_layer(s_logo_layer));
+  const int16_t top = STATUS_BAR_LAYER_HEIGHT + (has_logo ? MARGIN + LOGO_SIZE : 0);
   const int16_t space = bounds.size.h - top - HINT_HEIGHT - MARGIN;
   const int16_t width = bounds.size.w - 2 * MARGIN;
   GSize text = graphics_text_layout_get_content_size(
@@ -65,6 +69,7 @@ static void prv_set_state(AppState state) {
   // The answer screen uses the scroll layer. Every other screen uses title + hint.
   const bool is_answer = (state == STATE_ANSWER);
   layer_set_hidden(scroll_layer_get_layer(s_scroll_layer), !is_answer);
+  layer_set_hidden(bitmap_layer_get_layer(s_logo_layer), state != STATE_READY);
   layer_set_hidden(text_layer_get_layer(s_title_layer), is_answer);
   layer_set_hidden(text_layer_get_layer(s_hint_layer), is_answer);
 
@@ -140,6 +145,13 @@ static void prv_window_load(Window *window) {
   Layer *root = window_get_root_layer(window);
   GRect bounds = layer_get_bounds(root);
 
+  s_logo_bitmap = gbitmap_create_with_resource(RESOURCE_ID_LOGO);
+  s_logo_layer = bitmap_layer_create(
+      GRect((bounds.size.w - LOGO_SIZE) / 2, STATUS_BAR_LAYER_HEIGHT + MARGIN,
+            LOGO_SIZE, LOGO_SIZE));
+  bitmap_layer_set_bitmap(s_logo_layer, s_logo_bitmap);
+  layer_add_child(root, bitmap_layer_get_layer(s_logo_layer));
+
   s_title_layer = text_layer_create(GRectZero);  // Positioned by prv_show_message()
   text_layer_set_font(s_title_layer, fonts_get_system_font(FONT_KEY_GOTHIC_28_BOLD));
   text_layer_set_text_alignment(s_title_layer, GTextAlignmentCenter);
@@ -178,6 +190,8 @@ static void prv_window_unload(Window *window) {
   scroll_layer_destroy(s_scroll_layer);
   text_layer_destroy(s_hint_layer);
   text_layer_destroy(s_title_layer);
+  bitmap_layer_destroy(s_logo_layer);
+  gbitmap_destroy(s_logo_bitmap);
 }
 
 // ---- App start and end -----------------------------------------------------
