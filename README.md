@@ -6,6 +6,8 @@ Ask Claude a question from your wrist. Claudette is a voice Q&A app for the
 Pebble 2 Duo, Pebble Time 2 and Pebble Round 2: speak a question into the watch, then
 read a short answer.
 
+**[Install from the Pebble appstore](https://apps.repebble.com/77e8bcfe6ab34f4a95d963eb)**
+
 | Pebble 2 Duo | Pebble Time 2 | Pebble Round 2 |
 | :---: | :---: | :---: |
 | <img src="store/watches/flint-question.png" alt="Pebble 2 Duo showing the question: How far away is the moon?" width="196"> | <img src="store/watches/emery-question.png" alt="Pebble Time 2 showing the question: How far away is the moon?" width="256"> | <img src="store/watches/gabbro-question.png" alt="Pebble Round 2 showing the question: How far away is the moon?" width="290"> |
