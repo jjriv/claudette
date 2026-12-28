@@ -11,9 +11,13 @@ Everything to enter in the [Developer Dashboard](https://developer.repebble.com/
 | Source code URL | https://github.com/jjriv/claudette |
 | Small icon | `store/icon-small.png` |
 | Large icon | `store/icon-large.png` |
-| Banner (same for each watch) | `store/banner.png` |
-| Screenshots | `store/screenshots/`: `flint` is the Pebble 2 Duo, `emery` the Time 2, `gabbro` the Round 2 |
+| Banner, one per watch | `store/banner-flint.png`, `store/banner-emery.png`, `store/banner-gabbro.png` |
+| Screenshots, five per watch | `store/screenshots/` |
 | Release notes | First release. |
+
+In the file names, `flint` is the Pebble 2 Duo, `emery` the Time 2 and `gabbro` the Round 2.
+The store doesn't allow a watch frame around screenshots, so the framed pictures in
+`store/watches/` are only for the README.
 
 ## Description
 

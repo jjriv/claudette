@@ -8,8 +8,8 @@ read a short answer.
 
 | Pebble 2 Duo | Pebble Time 2 | Pebble Round 2 |
 | :---: | :---: | :---: |
-| <img src="store/screenshots/flint_2.png" alt="The question on a Pebble 2 Duo: How far away is the moon?" width="144"> | <img src="store/screenshots/emery_2.png" alt="The same question on a Pebble Time 2" width="200"> | <img src="store/screenshots/gabbro_2.png" alt="The same question on a Pebble Round 2" width="260"> |
-| <img src="store/screenshots/flint_3.png" alt="The answer on a Pebble 2 Duo: about 384,400 kilometers on average" width="144"> | <img src="store/screenshots/emery_3.png" alt="The same answer on a Pebble Time 2" width="200"> | <img src="store/screenshots/gabbro_3.png" alt="The same answer on a Pebble Round 2" width="260"> |
+| <img src="store/watches/flint-question.png" alt="Pebble 2 Duo showing the question: How far away is the moon?" width="196"> | <img src="store/watches/emery-question.png" alt="Pebble Time 2 showing the question: How far away is the moon?" width="256"> | <img src="store/watches/gabbro-question.png" alt="Pebble Round 2 showing the question: How far away is the moon?" width="290"> |
+| <img src="store/watches/flint-answer.png" alt="Pebble 2 Duo showing the answer: About 384,400 kilometers on average" width="196"> | <img src="store/watches/emery-answer.png" alt="Pebble Time 2 showing the answer: About 384,400 kilometers on average" width="256"> | <img src="store/watches/gabbro-answer.png" alt="Pebble Round 2 showing the answer: About 384,400 kilometers on average" width="290"> |
 
 ## Features
 
