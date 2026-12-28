@@ -51,9 +51,7 @@ Claudette uses your own Claude API key. Each question costs a small fraction of 
 3. Open Claudette on your watch and ask something.
 
 **Your key is kept private.** It is saved in the Pebble app on your phone (and in your
-phone's own backups), and sent only to Anthropic, over an encrypted connection. Claudette
-has no server, so the developer never sees it. You can delete the key in the Claude
-Console at any time.
+phone's own backups), and sent only to Anthropic, over an encrypted connection.
 
 ## Buttons
 
