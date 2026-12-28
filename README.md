@@ -1,8 +1,8 @@
-<img src="assets/claudette.svg" alt="Claudette logo" width="120">
+<img src="assets/clauditte.svg" alt="Clauditte logo" width="120">
 
-# Claudette
+# Clauditte
 
-Ask Claude a question from your wrist. Claudette is a voice Q&A app for the
+Ask Claude a question from your wrist. Clauditte is a voice Q&A app for the
 [Pebble 2 Duo](https://repebble.com/products/pebble-2-duo),
 [Pebble Time 2](https://repebble.com/watch#pt2) and
 [Pebble Round 2](https://repebble.com/watch#pr2): speak a question into the watch, then
@@ -20,15 +20,15 @@ read a short answer.
 - **Quick to use:** it starts listening as soon as you open it.
 - **Short answers:** one to three sentences, written for a small screen.
 - **Follow-up questions:** press Select on an answer and ask "how long would it take to
-  drive there?" Claudette remembers your last five questions until you close it.
+  drive there?" Clauditte remembers your last five questions until you close it.
 - **Your own key:** it is saved on your phone and sent only to Anthropic.
 
-Claudette can't look things up online, so it can't answer questions about today's
+Clauditte can't look things up online, so it can't answer questions about today's
 weather, news or scores.
 
 ## Setup
 
-Claudette uses your own Claude API key. Each question costs a small fraction of a cent.
+Clauditte uses your own Claude API key. Each question costs a small fraction of a cent.
 
 ### Create a Claude API key
 
@@ -44,11 +44,11 @@ Claudette uses your own Claude API key. Each question costs a small fraction of 
    For **Scope**, pick a workspace rather than **Organization**.
 4. Copy the key. It is only shown once.
 
-### Add it to Claudette
+### Add it to Clauditte
 
-1. In the Pebble app on your phone, open Claudette's settings.
+1. In the Pebble app on your phone, open Clauditte's settings.
 2. Paste the key and save.
-3. Open Claudette on your watch and ask something.
+3. Open Clauditte on your watch and ask something.
 
 **Your key is kept private.** It is saved in the Pebble app on your phone (and in your
 phone's own backups), and sent only to Anthropic, over an encrypted connection.
@@ -79,7 +79,7 @@ phone's own backups), and sent only to Anthropic, over an encrypted connection.
    answers, to the Claude API.
 3. The watch buzzes and shows the answer.
 
-Claudette uses [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview),
+Clauditte uses [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview),
 the fastest and least expensive of the current Claude models. It's also a great
 conversationalist, which suits short answers and follow-up questions.
 
@@ -111,7 +111,7 @@ that doesn't use HTTPS.
 Made by [jjriv](https://jjriv.com).
 
 [Claude for Pebble](https://github.com/breitburg/claude-for-pebble) by Ilia Breitburg was
-a helpful reference. Claudette's code is written separately.
+a helpful reference. Clauditte's code is written separately.
 
-Claudette is an independent project, not affiliated with or endorsed by Anthropic.
+Clauditte is an independent project, not affiliated with or endorsed by Anthropic.
 Claude is a trademark of Anthropic.

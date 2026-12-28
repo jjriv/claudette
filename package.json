@@ -1,5 +1,5 @@
 {
-  "name": "claudette",
+  "name": "clauditte",
   "author": "jjriv (https://jjriv.com)",
   "version": "1.0.1",
   "keywords": [
@@ -10,7 +10,7 @@
     "@rebble/clay": "^1.1.0"
   },
   "pebble": {
-    "displayName": "Claudette",
+    "displayName": "Clauditte",
     "uuid": "6a0dc32f-9c6c-4a11-86c2-5198a9000853",
     "sdkVersion": "3",
     "enableMultiJS": true,

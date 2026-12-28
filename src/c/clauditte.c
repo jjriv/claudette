@@ -1,6 +1,6 @@
 #include <pebble.h>
 
-// Claudette has one window that is always in exactly one of these states.
+// Clauditte has one window that is always in exactly one of these states.
 // To change what is on screen, call prv_set_state().
 typedef enum {
   STATE_READY,     // Waiting for the user to ask something
@@ -120,7 +120,7 @@ static void prv_set_state(AppState state) {
 
   switch (state) {
     case STATE_READY:
-      prv_show_message("Claudette", FONT_KEY_GOTHIC_28_BOLD, "Select to ask");
+      prv_show_message("Clauditte", FONT_KEY_GOTHIC_28_BOLD, "Select to ask");
       break;
     case STATE_THINKING:
       prv_show_message(s_question, FONT_KEY_GOTHIC_24_BOLD, "Thinking...");

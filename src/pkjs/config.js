@@ -1,6 +1,6 @@
 // What the settings page contains. Clay turns this list into a web page.
 module.exports = [
-  { type: 'heading', defaultValue: 'Claudette' },
+  { type: 'heading', defaultValue: 'Clauditte' },
   {
     type: 'section',
     items: [

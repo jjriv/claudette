@@ -22,7 +22,7 @@ var latestRequest = null;
 
 function getInstructions() {
   return [
-    'You are Claudette, an assistant on a small smartwatch.',
+    'You are Clauditte, an assistant on a small smartwatch.',
     'The user speaks a question, and reads your answer on a tiny screen.',
     '',
     'Answer in 1 to 3 short sentences, using 50 words at most.',
