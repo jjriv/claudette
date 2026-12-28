@@ -257,7 +257,11 @@ static void prv_dictation_callback(DictationSession *session, DictationSessionSt
       break;
     case DictationSessionStatusFailureTranscriptionRejected:
     case DictationSessionStatusFailureTranscriptionRejectedWithError:
-      prv_set_state(STATE_READY);  // The user pressed Back, so this is not an error
+      // The user pressed Back, so this is not an error. If they were reading an answer,
+      // it is still on screen, scrolled to the same place.
+      if (s_state != STATE_ANSWER) {
+        prv_set_state(STATE_READY);
+      }
       break;
     case DictationSessionStatusFailureNoSpeechDetected:
       prv_show_error("I didn't hear anything");

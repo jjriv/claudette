@@ -66,6 +66,7 @@ phone's own backups), and sent only to Anthropic, over an encrypted connection.
 | Message | What to do |
 | --- | --- |
 | Add your API key in the Pebble app | Follow the setup steps above |
+| Check your API key | The key has a stray character in it. Copy and paste it again |
 | API key not accepted | Check the key, or create a new one |
 | Out of API credit | Add credit in the Claude Console |
 | Voice is off in the Pebble app | Turn on voice input in the Pebble app |

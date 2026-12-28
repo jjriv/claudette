@@ -26,4 +26,10 @@ function getApiKey() {
   }
 }
 
-module.exports = { getApiKey: getApiKey };
+// Keys only have plain letters, digits and symbols. Copying one can pick up something
+// else, like a curly quote, a space in the middle or an invisible character.
+function isUsableKey(key) {
+  return /^[\x21-\x7e]+$/.test(key);
+}
+
+module.exports = { getApiKey: getApiKey, isUsableKey: isUsableKey };

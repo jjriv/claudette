@@ -41,6 +41,12 @@ Pebble.addEventListener('appmessage', function(event) {
     sendToWatch({ Error: 'Add your API key in the Pebble app', RequestId: requestId }, 3);
     return;
   }
+  // A key with a stray character, such as a curly quote, can't work. Say so here, and
+  // never send it.
+  if (!settings.isUsableKey(apiKey)) {
+    sendToWatch({ Error: 'Check your API key', RequestId: requestId }, 3);
+    return;
+  }
   claude.ask(question, apiKey, function(error, answer) {
     // Return the same number, so the watch can tell which question this answers.
     if (error) {
