@@ -3,12 +3,14 @@
 # Claudette
 
 Ask Claude a question from your wrist. Claudette is a voice Q&A app for the
-Pebble 2 Duo, Pebble Time 2 and Pebble Round 2: speak a question into the watch, then
+[Pebble 2 Duo](https://repebble.com/products/pebble-2-duo),
+[Pebble Time 2](https://repebble.com/watch#pt2) and
+[Pebble Round 2](https://repebble.com/watch#pr2): speak a question into the watch, then
 read a short answer.
 
 **[Install from the Pebble appstore](https://apps.repebble.com/77e8bcfe6ab34f4a95d963eb)**
 
-| Pebble 2 Duo | Pebble Time 2 | Pebble Round 2 |
+| [Pebble 2 Duo](https://repebble.com/products/pebble-2-duo) | [Pebble Time 2](https://repebble.com/watch#pt2) | [Pebble Round 2](https://repebble.com/watch#pr2) |
 | :---: | :---: | :---: |
 | <img src="store/watches/flint-question.png" alt="Pebble 2 Duo showing the question: How far away is the moon?" width="196"> | <img src="store/watches/emery-question.png" alt="Pebble Time 2 showing the question: How far away is the moon?" width="256"> | <img src="store/watches/gabbro-question.png" alt="Pebble Round 2 showing the question: How far away is the moon?" width="290"> |
 | <img src="store/watches/flint-answer.png" alt="Pebble 2 Duo showing the answer: About 384,400 kilometers on average" width="196"> | <img src="store/watches/emery-answer.png" alt="Pebble Time 2 showing the answer: About 384,400 kilometers on average" width="256"> | <img src="store/watches/gabbro-answer.png" alt="Pebble Round 2 showing the answer: About 384,400 kilometers on average" width="290"> |
@@ -47,6 +49,11 @@ Claudette uses your own Claude API key. Each question costs a small fraction of 
 1. In the Pebble app on your phone, open Claudette's settings.
 2. Paste the key and save.
 3. Open Claudette on your watch and ask something.
+
+**Your key is kept private.** It is saved in the Pebble app on your phone (and in your
+phone's own backups), and sent only to Anthropic, over an encrypted connection. Claudette
+has no server, so the developer never sees it. You can delete the key in the Claude
+Console at any time.
 
 ## Buttons
 
