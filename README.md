@@ -78,6 +78,11 @@ phone's own backups), and sent only to Anthropic, over an encrypted connection.
    answers, to the Claude API.
 3. The watch buzzes and shows the answer.
 
+Claudette uses [Claude Haiku 5.5](https://platform.claude.com/docs/en/models/haiku-5-5/overview),
+the fastest and least expensive of the current Claude models. That keeps the wait short and
+each question cheap, and it is a great conversationalist, which suits short answers and
+follow-up questions.
+
 | Part | Runs on | Job |
 | --- | --- | --- |
 | [Watch app](src/c) (C) | Pebble | Buttons, voice input, text |
