@@ -33,6 +33,8 @@ Claudette uses your own Claude API key. Each question costs a small fraction of 
 1. Sign in to the [Claude Console](https://platform.claude.com), or create an account.
    This is separate from a claude.ai account.
 2. Add some credit on the [Billing](https://platform.claude.com/spending/billing) page.
+   The smallest amount is $5, which should cover more than 10,000 questions. Credit
+   expires after a year, so you'd have to ask nearly 30 questions a day to use it all.
    Claude Max, Ultra and Team plans include
    [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)
    you can claim instead.
