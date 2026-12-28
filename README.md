@@ -3,57 +3,73 @@
 # Claudette
 
 Ask Claude a question from your wrist. Claudette is a voice Q&A app for the
-Pebble 2 Duo, Time 2 and Round 2: speak a question into the watch, then read a
-short answer.
+Pebble 2 Duo, Pebble Time 2 and Pebble Round 2: speak a question into the watch, then
+read a short answer.
 
-> **Status: early development.** You can ask by voice and read Claude's
-> answer. See the roadmap below for what's next.
+| Pebble 2 Duo | Pebble Time 2 | Pebble Round 2 |
+| :---: | :---: | :---: |
+| <img src="store/screenshots/flint_2.png" alt="The question on a Pebble 2 Duo: How far away is the moon?" width="144"> | <img src="store/screenshots/emery_2.png" alt="The same question on a Pebble Time 2" width="200"> | <img src="store/screenshots/gabbro_2.png" alt="The same question on a Pebble Round 2" width="260"> |
+| <img src="store/screenshots/flint_3.png" alt="The answer on a Pebble 2 Duo: about 384,400 kilometers on average" width="144"> | <img src="store/screenshots/emery_3.png" alt="The same answer on a Pebble Time 2" width="200"> | <img src="store/screenshots/gabbro_3.png" alt="The same answer on a Pebble Round 2" width="260"> |
+
+## Features
+
+- **Quick to use:** it starts listening as soon as you open it.
+- **Short answers:** one to three sentences, written for a small screen.
+- **Follow-up questions:** press Select on an answer and ask "how long would it take to
+  drive there?" Claudette remembers your last five questions until you close it.
+- **Your own key:** it is saved on your phone and sent only to Anthropic.
+
+Claudette can't look things up online, so it can't answer questions about today's
+weather, news or scores.
+
+## Setup
+
+Claudette uses your own Claude API key. Each question costs a small fraction of a cent.
+
+1. Sign in to the [Claude Console](https://platform.claude.com), or create an account.
+   This is separate from a claude.ai account.
+2. Add some credit on the [Billing](https://platform.claude.com/spending/billing) page.
+   Claude Max, Ultra and Team plans include
+   [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)
+   you can claim instead.
+3. On the [API keys](https://platform.claude.com/keys/api-keys) page, click **Create key**.
+   For **Scope**, pick a workspace rather than **Organization**. Copy the key, because it
+   is only shown once.
+4. In the Pebble app on your phone, open Claudette's settings, paste the key and save.
+
+Then open Claudette on your watch and ask something.
+
+## Buttons
+
+| Button | What it does |
+| --- | --- |
+| Select | Ask a question, ask a follow-up, or try again |
+| Up / Down | Scroll the answer |
+| Back | Return to the start screen, then close the app |
+
+## If something goes wrong
+
+| Message | What to do |
+| --- | --- |
+| Add your API key in the Pebble app | Follow the setup steps above |
+| API key not accepted | Check the key, or create a new one |
+| Out of API credit | Add credit in the Claude Console |
+| Voice is off in the Pebble app | Turn on voice input in the Pebble app |
+| Phone not connected | Check Bluetooth, and that the Pebble app is running |
 
 ## How it works
 
-1. **Ask:** open the app and speak. Pebble turns your speech into text. To ask again,
-   press Select.
-2. **Think:** the Pebble app on your phone sends the question to the Claude API,
-   with instructions to keep the answer to 1-3 short, plain sentences.
-3. **Answer:** the watch buzzes and shows the answer, which you can scroll.
+1. Pebble turns your speech into text.
+2. The Pebble app on your phone sends the question, with your last few questions and
+   answers, to the Claude API.
+3. The watch buzzes and shows the answer.
 
 | Part | Runs on | Job |
 | --- | --- | --- |
-| Watch app (C) | Pebble | Buttons, voice input, text |
-| Phone code (PebbleKit JS) | Pebble phone app | Settings, Claude |
+| [Watch app](src/c) (C) | Pebble | Buttons, voice input, text |
+| [Phone code](src/pkjs) (JavaScript) | Pebble phone app | Settings, Claude |
 
-## Roadmap
-
-- [x] Project setup
-- [x] Screens (with a fake answer)
-- [x] Logo
-- [x] Voice input
-- [x] Watch-to-phone messages
-- [x] Claude answers and settings page
-- [x] Follow-up questions
-- [x] Start listening when the app opens
-- [ ] Polish and app store assets
-
-**Follow-up questions:** press Select on an answer to ask another. Claudette sends up to
-five earlier questions and answers with it, so you can ask "how far is that in
-kilometers?" It forgets them when you close the app.
-
-**Text only:** this is by design. The watch can't turn text into speech itself, and
-using a voice service would mean another account and key for everyone who installs it.
-
-## Requirements
-
-You need your own Claude API key, with some credit on the account:
-
-1. Create a key at [platform.claude.com](https://platform.claude.com).
-2. In the Pebble app on your phone, open Claudette's settings (the gear icon).
-3. Paste the key and save.
-
-The key is saved on your phone. It is sent only to Anthropic, never to the watch.
-Don't enter a real key in the emulator: its settings page opens through a website
-that doesn't use HTTPS. Never commit a key to this repo.
-
-## Building
+## Building from source
 
 Install the [Pebble SDK](https://developer.repebble.com/sdk/), then:
 
@@ -61,17 +77,22 @@ Install the [Pebble SDK](https://developer.repebble.com/sdk/), then:
 npm install                        # fetches Clay, used for the settings page
 pebble build
 pebble install --emulator flint    # run in the emulator
-pebble install --phone <ip>        # run on your watch
+pebble install --cloudpebble       # run on your watch
 ```
 
 `flint` is the SDK's name for the Pebble 2 Duo, `emery` is the Pebble Time 2, and
-`gabbro` is the Pebble Round 2. The two newer watches have only been tested in the
+`gabbro` is the Pebble Round 2. The Time 2 and Round 2 have only been tested in the
 emulator.
 
-## Acknowledgements
+Don't enter a real API key in the emulator: its settings page opens through a website
+that doesn't use HTTPS.
 
-[Claude for Pebble](https://github.com/breitburg/claude-for-pebble) by Ilia
-Breitburg was a helpful reference. Claudette's code is written separately.
+## Credits
 
-Claudette is an independent project, not affiliated with or endorsed by
-Anthropic. Claude is a trademark of Anthropic.
+Made by [jjriv](https://jjriv.com).
+
+[Claude for Pebble](https://github.com/breitburg/claude-for-pebble) by Ilia Breitburg was
+a helpful reference. Claudette's code is written separately.
+
+Claudette is an independent project, not affiliated with or endorsed by Anthropic.
+Claude is a trademark of Anthropic.
