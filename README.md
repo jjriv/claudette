@@ -28,6 +28,8 @@ weather, news or scores.
 
 Claudette uses your own Claude API key. Each question costs a small fraction of a cent.
 
+### Create a Claude API key
+
 1. Sign in to the [Claude Console](https://platform.claude.com), or create an account.
    This is separate from a claude.ai account.
 2. Add some credit on the [Billing](https://platform.claude.com/spending/billing) page.
@@ -35,11 +37,14 @@ Claudette uses your own Claude API key. Each question costs a small fraction of 
    [monthly API credits](https://platform.claude.com/docs/en/about-claude/api-credits-for-subscribers)
    you can claim instead.
 3. On the [API keys](https://platform.claude.com/keys/api-keys) page, click **Create key**.
-   For **Scope**, pick a workspace rather than **Organization**. Copy the key, because it
-   is only shown once.
-4. In the Pebble app on your phone, open Claudette's settings, paste the key and save.
+   For **Scope**, pick a workspace rather than **Organization**.
+4. Copy the key. It is only shown once.
 
-Then open Claudette on your watch and ask something.
+### Add it to Claudette
+
+1. In the Pebble app on your phone, open Claudette's settings.
+2. Paste the key and save.
+3. Open Claudette on your watch and ask something.
 
 ## Buttons
 
